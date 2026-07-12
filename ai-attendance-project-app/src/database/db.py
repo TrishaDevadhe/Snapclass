@@ -37,10 +37,35 @@ def get_all_students():
     response = supabase.table('students').select("*").execute()
     return response.data
 
-def create_student(new_name, face_embedding=None, voice_embedding=None):
-    data = {'name': new_name, 'face_embedding':face_embedding, "voice_embedding": voice_embedding}
+def check_student_exists(username):
+    # Check for unique username, returns false when username is already taken
+    response = supabase.table("students").select("username").eq("username", username).execute()
+    return len(response.data) > 0
+
+
+def create_student(new_name, username, password, face_embedding=None, voice_embedding=None):
+    data = {
+        'name': new_name,
+        'username': username,
+        'password': hash_pass(password),
+        'face_embedding': face_embedding,
+        "voice_embedding": voice_embedding,
+    }
     response = supabase.table('students').insert(data).execute()
     return response.data
+
+
+def student_login(username, password):
+    response = supabase.table("students").select("*").eq("username", username).execute()
+    if response.data:
+        student = response.data[0]
+        stored = student.get('password')
+        try:
+            if stored and check_pass(password, stored):
+                return student
+        except (ValueError, TypeError):
+            return None
+    return None
 
 
 def create_subject(subject_code, name, section, teacher_id):
